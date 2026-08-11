@@ -1,0 +1,456 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ----------------------------------------------------
+// Users & Roles
+// ----------------------------------------------------
+model Role {
+  id          Int          @id @default(autoincrement())
+  name        String       @unique
+  permissions Permission[]
+  users       User[]
+
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  deletedAt   DateTime?
+}
+
+model Permission {
+  id        Int       @id @default(autoincrement())
+  name      String    @unique // e.g., "create:product", "view:sales"
+  roles     Role[]
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+}
+
+model User {
+  id            String    @id @default(uuid())
+  firstName     String
+  lastName      String
+  email         String    @unique
+  password      String
+  phone         String?
+  roleId        Int
+  role          Role      @relation(fields: [roleId], references: [id])
+  
+  // Storage fields for profile image
+  imageUrl      String?
+  bucketName    String?
+  filePath      String?
+  fileName      String?
+  fileSize      Int?
+  
+  status        Boolean   @default(true) // active/inactive
+  
+  sales         Sale[]
+  purchases     Purchase[]
+  expenses      Expense[]
+  auditLogs     AuditLog[]
+  activityLogs  ActivityLog[]
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+}
+
+// ----------------------------------------------------
+// Catalog: Categories, Brands, Units, Products
+// ----------------------------------------------------
+model Category {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique
+  description String?
+  
+  imageUrl    String?
+  bucketName  String?
+  filePath    String?
+  fileName    String?
+  fileSize    Int?
+
+  products    Product[]
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+}
+
+model Brand {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique
+  description String?
+  
+  imageUrl    String?
+  bucketName  String?
+  filePath    String?
+  fileName    String?
+  fileSize    Int?
+
+  products    Product[]
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+}
+
+model Unit {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique // e.g., "Piece", "Kg", "Box"
+  shortName   String    // e.g., "pc", "kg"
+  
+  products    Product[]
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+}
+
+model Product {
+  id              String    @id @default(uuid())
+  name            String
+  sku             String    @unique
+  barcode         String?   @unique
+  description     String?
+  
+  categoryId      Int
+  category        Category  @relation(fields: [categoryId], references: [id])
+  brandId         Int?
+  brand           Brand?    @relation(fields: [brandId], references: [id])
+  unitId          Int
+  unit            Unit      @relation(fields: [unitId], references: [id])
+  warehouseId     Int
+  warehouse       Warehouse @relation(fields: [warehouseId], references: [id])
+
+  purchasePrice   Decimal   @db.Decimal(10, 2)
+  sellingPrice    Decimal   @db.Decimal(10, 2)
+  wholesalePrice  Decimal?  @db.Decimal(10, 2)
+  tax             Decimal?  @db.Decimal(5, 2) @default(0)
+
+  minimumStock    Int       @default(10)
+  currentStock    Int       @default(0)
+
+  // Product Image Storage
+  imageUrl        String?
+  bucketName      String?
+  filePath        String?
+  fileName        String?
+  fileSize        Int?
+
+  status          Boolean   @default(true) // true = active
+  
+  saleItems       SaleItem[]
+  purchaseItems   PurchaseItem[]
+
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+}
+
+// ----------------------------------------------------
+// Inventory: Warehouses, Adjustments, Transfers
+// ----------------------------------------------------
+model Warehouse {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique
+  location    String?
+  phone       String?
+  email       String?
+
+  products    Product[]
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+}
+
+// ----------------------------------------------------
+// Entities: Customers & Suppliers
+// ----------------------------------------------------
+model Customer {
+  id                String    @id @default(uuid())
+  name              String
+  email             String?   @unique
+  phone             String    @unique
+  address           String?
+  
+  creditBalance     Decimal   @default(0.00) @db.Decimal(10, 2)
+  outstandingBalance Decimal  @default(0.00) @db.Decimal(10, 2)
+  
+  // Document storage
+  imageUrl          String?
+  bucketName        String?
+  filePath          String?
+  fileName          String?
+  fileSize          Int?
+
+  sales             Sale[]
+  payments          Payment[]
+
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  deletedAt         DateTime?
+}
+
+model Supplier {
+  id                String    @id @default(uuid())
+  name              String
+  email             String?   @unique
+  phone             String    @unique
+  address           String?
+  companyName       String?
+  
+  outstandingBalance Decimal  @default(0.00) @db.Decimal(10, 2)
+  
+  // Document storage
+  imageUrl          String?
+  bucketName        String?
+  filePath          String?
+  fileName          String?
+  fileSize          Int?
+
+  purchases         Purchase[]
+  payments          Payment[]
+
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  deletedAt         DateTime?
+}
+
+// ----------------------------------------------------
+// Transactions: Sales & Purchases
+// ----------------------------------------------------
+model Sale {
+  id            String    @id @default(uuid())
+  referenceNo   String    @unique
+  date          DateTime  @default(now())
+  
+  customerId    String?
+  customer      Customer? @relation(fields: [customerId], references: [id])
+  userId        String
+  user          User      @relation(fields: [userId], references: [id])
+
+  subtotal      Decimal   @db.Decimal(10, 2)
+  taxAmount     Decimal   @default(0.00) @db.Decimal(10, 2)
+  discount      Decimal   @default(0.00) @db.Decimal(10, 2)
+  grandTotal    Decimal   @db.Decimal(10, 2)
+  paidAmount    Decimal   @default(0.00) @db.Decimal(10, 2)
+  dueAmount     Decimal   @default(0.00) @db.Decimal(10, 2)
+
+  paymentStatus String    // UNPAID, PARTIAL, PAID
+  status        String    // COMPLETED, PENDING, CANCELLED
+
+  paymentMethod    String?   // CASH, MOBILE_MONEY, LIVE_API, CARD
+  transactionRef   String?
+  customerPhone    String?
+
+  items            SaleItem[]
+  payments         Payment[]
+  incomingPayments IncomingPayment[]
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+}
+
+model SaleItem {
+  id            String    @id @default(uuid())
+  saleId        String
+  sale          Sale      @relation(fields: [saleId], references: [id])
+  productId     String
+  product       Product   @relation(fields: [productId], references: [id])
+  
+  quantity      Int
+  unitPrice     Decimal   @db.Decimal(10, 2)
+  subTotal      Decimal   @db.Decimal(10, 2)
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+}
+
+model Purchase {
+  id            String    @id @default(uuid())
+  referenceNo   String    @unique
+  date          DateTime  @default(now())
+  
+  supplierId    String
+  supplier      Supplier  @relation(fields: [supplierId], references: [id])
+  userId        String
+  user          User      @relation(fields: [userId], references: [id])
+
+  grandTotal    Decimal   @db.Decimal(10, 2)
+  paidAmount    Decimal   @default(0.00) @db.Decimal(10, 2)
+  dueAmount     Decimal   @default(0.00) @db.Decimal(10, 2)
+
+  paymentStatus String    // UNPAID, PARTIAL, PAID
+  status        String    // RECEIVED, PENDING, RETURNED
+
+  items         PurchaseItem[]
+  payments      Payment[]
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+}
+
+model PurchaseItem {
+  id            String    @id @default(uuid())
+  purchaseId    String
+  purchase      Purchase  @relation(fields: [purchaseId], references: [id])
+  productId     String
+  product       Product   @relation(fields: [productId], references: [id])
+  
+  quantity      Int
+  unitCost      Decimal   @db.Decimal(10, 2)
+  subTotal      Decimal   @db.Decimal(10, 2)
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+}
+
+// ----------------------------------------------------
+// Finance: Expenses & Payments
+// ----------------------------------------------------
+model ExpenseCategory {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique
+  description String?
+  expenses    Expense[]
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+}
+
+model Expense {
+  id            String          @id @default(uuid())
+  referenceNo   String          @unique
+  date          DateTime        @default(now())
+  amount        Decimal         @db.Decimal(10, 2)
+  note          String?
+
+  categoryId    Int
+  category      ExpenseCategory @relation(fields: [categoryId], references: [id])
+  userId        String
+  user          User            @relation(fields: [userId], references: [id])
+
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  deletedAt     DateTime?
+}
+
+model Payment {
+  id            String    @id @default(uuid())
+  referenceNo   String    @unique
+  date          DateTime  @default(now())
+  amount        Decimal   @db.Decimal(10, 2)
+  paymentMethod String    // CASH, CARD, MOBILE_MONEY, BANK_TRANSFER
+  note          String?
+
+  // Polymorphic-like references
+  saleId        String?
+  sale          Sale?     @relation(fields: [saleId], references: [id])
+  purchaseId    String?
+  purchase      Purchase? @relation(fields: [purchaseId], references: [id])
+  customerId    String?
+  customer      Customer? @relation(fields: [customerId], references: [id])
+  supplierId    String?
+  supplier      Supplier? @relation(fields: [supplierId], references: [id])
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+}
+
+// ----------------------------------------------------
+// System: Settings & Logs
+// ----------------------------------------------------
+model Setting {
+  id            Int       @id @default(autoincrement())
+  companyName   String    @default("Enterprise POS")
+  email         String?
+  phone         String?
+  address       String?
+  currency      String    @default("USD")
+  currencySymbol String   @default("$")
+  timezone      String    @default("UTC")
+  language      String    @default("en")
+
+  // Company Logo Storage
+  imageUrl      String?
+  bucketName    String?
+  filePath      String?
+  fileName      String?
+  fileSize      Int?
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Notification {
+  id          String    @id @default(uuid())
+  title       String
+  message     String
+  isRead      Boolean   @default(false)
+  type        String    // LOW_STOCK, NEW_SALE, etc.
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model AuditLog {
+  id          String    @id @default(uuid())
+  userId      String?
+  user        User?     @relation(fields: [userId], references: [id])
+  action      String    // CREATE, UPDATE, DELETE
+  entity      String    // e.g., Product, Sale
+  entityId    String
+  changes     Json?     // Stores what changed
+  ipAddress   String?
+  
+  createdAt   DateTime  @default(now())
+}
+
+model ActivityLog {
+  id          String    @id @default(uuid())
+  userId      String?
+  user        User?     @relation(fields: [userId], references: [id])
+  action      String    // LOGIN, LOGOUT, EXPORT_PDF
+  description String
+  ipAddress   String?
+
+  createdAt   DateTime  @default(now())
+}
+
+// ----------------------------------------------------
+// Incoming SMS Payments (Merchant Phone Sync)
+// ----------------------------------------------------
+model IncomingPayment {
+  id             String    @id @default(uuid())
+  senderPhone    String
+  amount         Decimal   @db.Decimal(10, 2)
+  transactionRef String    @unique
+  provider       String    @default("EVC_PLUS") // EVC_PLUS, ZAAD, SAHAL, EDAHAB, WAAFI
+  status         String    @default("UNCLAIMED") // UNCLAIMED, CLAIMED, EXPIRED
+  rawMessage     String?
+
+  saleId         String?
+  sale           Sale?     @relation(fields: [saleId], references: [id])
+
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+}
+
