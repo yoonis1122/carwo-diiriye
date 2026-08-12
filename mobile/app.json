@@ -3,6 +3,7 @@
     "name": "Carwo Diiriye Company",
     "slug": "carwo-diiriye-mobile",
     "version": "1.0.0",
+    "platforms": ["android", "ios", "web"],
     "orientation": "portrait",
     "icon": "./assets/logo.jpg",
     "userInterfaceStyle": "dark",
