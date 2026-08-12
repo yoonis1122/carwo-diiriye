@@ -108,9 +108,20 @@ app.get('/api/health', (req, res) => {
 const errorHandler = require('./middlewares/errorHandler');
 app.use(errorHandler);
 
+const https = require('https');
+
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
   console.log(`Server running in ${process.env.NODE_ENV} mode on port ${PORT}`);
   console.log(`Swagger docs available at http://localhost:${PORT}/api-docs`);
+
+  // Keep-alive self-ping every 10 minutes to keep Render free instance active
+  setInterval(() => {
+    https.get('https://carwo-diiriye.onrender.com/api/health', (res) => {
+      console.log('Keep-alive ping status:', res.statusCode);
+    }).on('error', (err) => {
+      console.error('Keep-alive ping error:', err.message);
+    });
+  }, 10 * 60 * 1000);
 });
