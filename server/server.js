@@ -82,22 +82,35 @@ app.use('/api/settings', settingRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/reports', reportRoutes);
 
-// Root Landing Route
-app.get('/', (req, res) => {
-  res.status(200).send(`
-    <div style="font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; text-align: center; padding: 60px 20px; background-color: #0f172a; color: #ffffff; min-height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center;">
-      <div style="background-color: rgba(30, 41, 59, 0.8); border: 1px solid rgba(51, 65, 85, 1); padding: 40px; border-radius: 24px; max-w: 600px; shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);">
-        <h1 style="color: #38bdf8; font-size: 28px; margin-bottom: 10px;">🚀 Carwo Diiriye Backend API</h1>
-        <p style="color: #4ade80; font-size: 18px; font-weight: bold; margin-bottom: 10px;">Status: 100% Live & Running Successfully!</p>
-        <p style="color: #94a3b8; font-size: 14px; margin-bottom: 30px;">Node.js Express API Server and PostgreSQL Database are active.</p>
-        <div style="display: flex; gap: 12px; justify-content: center;">
-          <a href="/api-docs" style="background-color: #0284c7; color: white; padding: 10px 20px; text-decoration: none; border-radius: 12px; font-weight: bold; font-size: 14px;">Swagger API Docs</a>
-          <a href="/api/health" style="background-color: #10b981; color: white; padding: 10px 20px; text-decoration: none; border-radius: 12px; font-weight: bold; font-size: 14px;">API Health Check</a>
+// Serve static client frontend build if available
+const fs = require('fs');
+const clientDistPath = path.join(__dirname, '../client/dist');
+if (fs.existsSync(clientDistPath)) {
+  app.use(express.static(clientDistPath));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api') || req.path.startsWith('/uploads') || req.path.startsWith('/api-docs')) {
+      return next();
+    }
+    res.sendFile(path.join(clientDistPath, 'index.html'));
+  });
+} else {
+  // Root Landing Route fallback
+  app.get('/', (req, res) => {
+    res.status(200).send(`
+      <div style="font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; text-align: center; padding: 60px 20px; background-color: #0f172a; color: #ffffff; min-height: 100vh; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+        <div style="background-color: rgba(30, 41, 59, 0.8); border: 1px solid rgba(51, 65, 85, 1); padding: 40px; border-radius: 24px; max-w: 600px; shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);">
+          <h1 style="color: #38bdf8; font-size: 28px; margin-bottom: 10px;">🚀 Carwo Diiriye Backend API</h1>
+          <p style="color: #4ade80; font-size: 18px; font-weight: bold; margin-bottom: 10px;">Status: 100% Live & Running Successfully!</p>
+          <p style="color: #94a3b8; font-size: 14px; margin-bottom: 30px;">Node.js Express API Server and PostgreSQL Database are active.</p>
+          <div style="display: flex; gap: 12px; justify-content: center;">
+            <a href="/api-docs" style="background-color: #0284c7; color: white; padding: 10px 20px; text-decoration: none; border-radius: 12px; font-weight: bold; font-size: 14px;">Swagger API Docs</a>
+            <a href="/api/health" style="background-color: #10b981; color: white; padding: 10px 20px; text-decoration: none; border-radius: 12px; font-weight: bold; font-size: 14px;">API Health Check</a>
+          </div>
         </div>
       </div>
-    </div>
-  `);
-});
+    `);
+  });
+}
 
 // Test Route
 app.get('/api/health', (req, res) => {

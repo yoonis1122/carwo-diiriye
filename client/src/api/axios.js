@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'https://carwo-diiriye.onrender.com/api',
+  baseURL: import.meta.env.VITE_API_URL || '/api',
   timeout: 60000, // 60 seconds timeout to handle Render free instance spin up
   headers: {
     'Content-Type': 'application/json',
