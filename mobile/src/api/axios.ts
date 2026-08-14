@@ -1,9 +1,14 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+const API_ENDPOINTS = [
+  'https://carwo-diiriye.onrender.com/api',
+  'https://carwo-diiriye.vercel.app/api',
+];
+
 const api = axios.create({
-  baseURL: 'https://carwo-diiriye.onrender.com/api',
-  timeout: 60000, // 60 seconds for Render spin up
+  baseURL: API_ENDPOINTS[0],
+  timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -24,7 +29,6 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Auto-retry interceptor for Render cold starts
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -39,8 +43,12 @@ api.interceptors.response.use(
     config._retryCount = config._retryCount || 0;
     config._retryCount += 1;
 
-    console.log(`Retrying request attempt ${config._retryCount} due to server spin up...`);
-    await new Promise((resolve) => setTimeout(resolve, 3000));
+    if (config._retryCount > 1) {
+      config.baseURL = API_ENDPOINTS[1];
+    }
+
+    console.log(`Retrying request attempt ${config._retryCount}...`);
+    await new Promise((resolve) => setTimeout(resolve, 2000));
     return api(config);
   }
 );
