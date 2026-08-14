@@ -13,7 +13,8 @@
       "backgroundColor": "#0f172a"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.carwodiiriye.app"
     },
     "android": {
       "adaptiveIcon": {
