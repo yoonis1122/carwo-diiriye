@@ -22,9 +22,6 @@
       },
       "package": "com.carwodiiriye.app"
     },
-    "plugins": [
-      "react-native-reanimated"
-    ],
     "extra": {
       "eas": {
         "projectId": "1c73975e-c279-4770-b06e-5bbee2a84a88"
